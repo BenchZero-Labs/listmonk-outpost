@@ -1,0 +1,50 @@
+# Copy to wrangler.toml and fill in the values marked CHANGE.
+name = "listmonk-outpost"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# Public address (CHANGE). Cloudflare creates the DNS record and certificate. Remove this line to use the
+# workers.dev address only.
+routes = [{ pattern = "news.example.com", custom_domain = true }]
+
+# Every 15 minutes: retry confirmation emails that didn't go. The 03:00 UTC run also does the daily purge.
+[triggers]
+crons = ["*/15 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "listmonk-outpost"
+database_id = "CHANGE: the id printed by `wrangler d1 create listmonk-outpost`"
+
+[vars]
+# Public base URL of this Worker, no trailing slash (CHANGE).
+PUBLIC_URL = "https://news.example.com"
+# Your website: "back to the site" links and the Turnstile hostname check (CHANGE).
+SITE_URL = "https://example.com"
+# Shown on pages and emails. Empty = the site's host name.
+BRAND_NAME = ""
+# Optional https image for the page header. Empty = the brand name as text.
+LOGO_URL = ""
+# Lists this outpost accepts. The key goes in the form and the unsubscribe links (CHANGE the from address).
+LISTS = '{"news":{"name":"Example","from":"Example <news@example.com>"}}'
+# lettermint or resend. For local testing only, "log" prints emails instead of sending them (refused on an https PUBLIC_URL).
+MAILER = "lettermint"
+# Lettermint only: route for the confirmation emails. Empty = the project's default route.
+MAILER_ROUTE = ""
+# Turnstile site key (public, CHANGE).
+TURNSTILE_SITE_KEY = ""
+# Most confirmation emails sent per hour, per UTC day and per UTC month, across everyone. Over a cap, readers still
+# see "check your inbox", the signup is kept and its email goes out once the cap allows; the sync job logs how many
+# are waiting. Newsletters share your mail provider's quota: 150 a month leaves half of Lettermint's free 300,
+# and 50 a day leaves half of Resend's free 100.
+CONFIRM_LIMIT_HOUR = "20"
+CONFIRM_LIMIT_DAY = "50"
+CONFIRM_LIMIT_MONTH = "150"
+
+# Secrets: `npx wrangler secret put NAME` (or .dev.vars for local testing):
+#   SYNC_TOKEN                 bearer token for the home sync job, 32+ characters (openssl rand -base64 32)
+#   TURNSTILE_SECRET           Turnstile secret key
+#   IP_SALT                    random string used to hash IPs for rate limiting (openssl rand -base64 32)
+#   MAILER_API_KEY             the mail provider's API key (not needed for MAILER=log)
+#   LETTERMINT_WEBHOOK_SECRET  optional: whsec_ secret of a Lettermint webhook pointed at /hooks/lettermint
+#   RESEND_WEBHOOK_SECRET      optional: whsec_ secret of a Resend webhook pointed at /hooks/resend

@@ -1,0 +1,68 @@
+# Listmonk, its database and the sync job. Nothing here needs a port open to the internet:
+# the sync job only calls out to the outpost on Cloudflare.
+#
+# Copy .env.example to .env and fill it in first. Listmonk's admin is on http://127.0.0.1:9000 (this machine only).
+
+x-db: &db-env
+  POSTGRES_USER: listmonk
+  POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+  POSTGRES_DB: listmonk
+
+services:
+  app:
+    image: listmonk/listmonk:v6.2.0
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:9000:9000" # local only; put your reverse proxy in front for LAN access
+    command: [sh, -c, "./listmonk --install --idempotent --yes --config '' && ./listmonk --upgrade --yes --config '' && ./listmonk --config ''"]
+    environment:
+      LISTMONK_app__address: 0.0.0.0:9000
+      LISTMONK_db__host: db
+      LISTMONK_db__port: 5432
+      LISTMONK_db__user: listmonk
+      LISTMONK_db__password: ${DB_PASSWORD}
+      LISTMONK_db__database: listmonk
+      LISTMONK_db__ssl_mode: disable
+      LISTMONK_ADMIN_USER: ${LISTMONK_ADMIN_USER:-}
+      LISTMONK_ADMIN_PASSWORD: ${LISTMONK_ADMIN_PASSWORD:-}
+      TZ: Etc/UTC
+    volumes:
+      - ./uploads:/listmonk/uploads
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      <<: *db-env
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U listmonk"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    volumes:
+      - db-data:/var/lib/postgresql/data
+
+  sync:
+    build: ./sync
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      OUTPOST_URL: ${OUTPOST_URL:?set OUTPOST_URL in .env}
+      OUTPOST_TOKEN: ${OUTPOST_TOKEN:?set OUTPOST_TOKEN in .env}
+      ACCESS_CLIENT_ID: ${ACCESS_CLIENT_ID:-}
+      ACCESS_CLIENT_SECRET: ${ACCESS_CLIENT_SECRET:-}
+      LISTMONK_URL: http://app:9000
+      LISTMONK_API_USER: ${LISTMONK_API_USER:-}
+      LISTMONK_API_TOKEN: ${LISTMONK_API_TOKEN:-}
+      LISTS: ${LISTS:-}
+      INTERVAL_MINUTES: ${SYNC_INTERVAL_MINUTES:-60}
+    volumes:
+      - sync-data:/data
+
+volumes:
+  db-data:
+  sync-data:

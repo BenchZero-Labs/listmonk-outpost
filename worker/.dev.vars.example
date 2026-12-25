@@ -1,0 +1,5 @@
+SYNC_TOKEN=local-test-token
+TURNSTILE_SECRET=x
+IP_SALT=local
+# Local only: point Turnstile at a mock. Never set in production.
+#TURNSTILE_VERIFY_URL=http://127.0.0.1:8799/

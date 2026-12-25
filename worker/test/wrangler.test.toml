@@ -1,0 +1,22 @@
+# Config for the tests only: a local, in-memory D1 and test values. Never deployed.
+name = "listmonk-outpost-test"
+main = "../src/index.ts"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "listmonk-outpost-test"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[vars]
+PUBLIC_URL = "https://news.example.com"
+SITE_URL = "https://example.com"
+LISTS = '{"news":{"name":"Example","from":"Example <news@example.com>"}}'
+MAILER = "lettermint"
+MAILER_API_KEY = "test-key"
+TURNSTILE_SITE_KEY = "test-site-key"
+TURNSTILE_SECRET = "test-secret"
+SYNC_TOKEN = "test-sync-token-that-is-long-enough-1234"
+IP_SALT = "test-salt"
+LETTERMINT_WEBHOOK_SECRET = "whsec_test"
+RESEND_WEBHOOK_SECRET = "whsec_dGVzdC1zZWNyZXQ="
